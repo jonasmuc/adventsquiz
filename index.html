@@ -1,0 +1,623 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Julis Adventsquiz</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* Eine Winternacht: Tannengrün als Grund, Türchen in Rot, Gold, Creme und Tanne, Schneefall im Hintergrund.
+   Bewusst nur ein Look (dunkel), weil die Farben die Weihnachtsstimmung tragen. */
+:root{
+  --bg:#12301F; --bg2:#0D2417; --card:#1B3D29; --fg:#F7EFE2; --muted:#B9C9BB; --line:#2F5A40;
+  --gold:#E6B85C; --gold-deep:#B88A2E; --red:#C9333F; --red-deep:#8E202A; --cream:#F3E7CF; --pine:#2E6B4A;
+  --ok:#86D6A3; --ok-soft:#1F4A33; --bad:#F39A9A; --bad-soft:#4A2328;
+  --display:"Fredoka","Nunito",system-ui,sans-serif; --body:"Nunito",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+img{max-width:100%}
+body{background:var(--bg) radial-gradient(ellipse at 50% -10%, #1E4A31 0%, var(--bg) 55%, var(--bg2) 100%) fixed;color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px;min-height:100%}
+#schnee{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;display:grid;gap:20px}
+header{text-align:center;padding-top:28px;display:grid;gap:6px}
+.eyebrow{font-family:var(--display);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:.78rem;color:var(--gold)}
+.eyebrow::before,.eyebrow::after{content:"✦";margin:0 .6em;color:var(--gold-deep)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(2rem,7vw,2.8rem);line-height:1.05;margin:0;text-wrap:balance;color:var(--cream);text-shadow:0 2px 0 var(--bg2)}
+.sub{color:var(--muted);margin:0}
+.status{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.status strong{font-family:var(--display);font-weight:600;color:var(--cream)}
+.status .pill{margin-left:auto;background:var(--gold);color:var(--bg2);border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem;white-space:nowrap}
+.score{display:flex;gap:16px;flex-wrap:wrap;font-size:.95rem;color:var(--muted);justify-content:center}
+.score b{color:var(--fg);font-variant-numeric:tabular-nums}
+
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (min-width:560px){.grid{grid-template-columns:repeat(6,1fr)}}
+.door{aspect-ratio:1;max-width:100%;border-radius:12px;border:2px solid rgba(0,0,0,.25);
+  display:grid;grid-template-rows:1fr auto;padding:8px;cursor:default;position:relative;font-family:var(--display);
+  transition:transform .15s ease, box-shadow .15s ease;text-align:left;box-shadow:inset 0 0 0 3px rgba(255,255,255,.12), 0 3px 0 rgba(0,0,0,.25)}
+.door::before{content:"";position:absolute;inset:6px;border:1px dashed rgba(255,255,255,.28);border-radius:8px;pointer-events:none}
+.door.v0{background:linear-gradient(160deg,#D63B47,var(--red-deep));color:var(--cream)}
+.door.v1{background:linear-gradient(160deg,#3A7F58,#255B3F);color:var(--cream)}
+.door.v2{background:linear-gradient(160deg,#F0C56E,var(--gold-deep));color:#3A2A08}
+.door.v3{background:linear-gradient(160deg,#FBF2E0,#E6D7B8);color:#4A3418}
+.door .n{font-size:1.6rem;font-weight:700;line-height:1;align-self:start}
+.door .tease{font-size:1.2rem;justify-self:end;line-height:1}
+.door .mark{position:absolute;inset:auto 7px 7px auto;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--cream);color:var(--red);display:grid;place-items:center;font-size:1rem;font-weight:700;line-height:1}
+.door.locked{filter:saturate(.55) brightness(.75)}
+.door.missed{filter:saturate(.35) brightness(.6)}
+.door.today{cursor:pointer;box-shadow:0 0 0 3px var(--gold), 0 0 22px 4px rgba(230,184,92,.55), inset 0 0 0 3px rgba(255,255,255,.2)}
+.door.today:hover,.door.today:focus-visible{transform:translateY(-2px)}
+.door.correct,.door.wrong{cursor:pointer}
+.door.correct .tease{filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.door:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){
+  .door.today{animation:glow 1.8s ease-in-out infinite}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 3px var(--gold), 0 0 14px 2px rgba(230,184,92,.4), inset 0 0 0 3px rgba(255,255,255,.2)}50%{box-shadow:0 0 0 3px var(--gold), 0 0 28px 8px rgba(230,184,92,.7), inset 0 0 0 3px rgba(255,255,255,.2)}}
+}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:14px}
+.panel h2{font-family:var(--display);font-weight:600;font-size:1.4rem;margin:0;text-wrap:balance;color:var(--cream)}
+.panel .teaser{display:flex;gap:10px;align-items:center;background:var(--line);border-radius:12px;padding:10px 14px;font-size:.95rem}
+.panel .teaser .ic{font-size:1.5rem}
+.q{font-size:1.15rem;font-weight:700;margin:0;color:var(--cream)}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;font:inherit;font-weight:600;color:var(--fg);background:var(--bg2);border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+.opt .l{font-family:var(--display);color:var(--gold);min-width:1.4em}
+.opt:hover:not(:disabled){border-color:var(--gold)}
+.opt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.opt:disabled{cursor:default;opacity:.65}
+.opt.is-correct{border-color:var(--ok);background:var(--ok-soft);opacity:1}
+.opt.is-wrong{border-color:var(--bad);background:var(--bad-soft);opacity:1}
+.hint{color:var(--muted);font-size:.9rem;margin:0}
+.result{border-radius:14px;padding:16px;display:grid;gap:8px}
+.result.good{background:var(--ok-soft);border:1px solid var(--ok)}
+.result.badr{background:var(--bad-soft);border:1px solid var(--bad)}
+.result h3{margin:0;font-family:var(--display);font-weight:700;font-size:1.3rem}
+.result p{margin:0}
+.reward{display:grid;gap:8px;justify-items:center;text-align:center;padding:18px;border-radius:14px;background:var(--card);border:2px dashed var(--gold)}
+.reward .big{font-size:3rem;line-height:1}
+.reward .ttl{font-family:var(--display);font-weight:700;font-size:1.25rem;color:var(--gold)}
+.reward img{max-width:100%;border-radius:10px}
+.btn{font:inherit;font-weight:700;background:var(--red);color:#fff;border:0;border-radius:999px;padding:10px 18px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--gold);border:2px solid var(--gold)}
+.btn:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;justify-content:center}
+.legend span::before{content:"";display:inline-block;width:.8em;height:.8em;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--pine)}
+.legend .lt::before{box-shadow:0 0 0 2px var(--gold);background:var(--red)}
+.legend .lc::before{background:var(--ok)}
+.legend .lw::before{background:var(--bad)}
+.legend .lm::before{background:var(--pine);filter:brightness(.5)}
+footer{text-align:center;color:var(--muted);font-size:.8rem;display:grid;gap:6px}
+.code{font-family:ui-monospace,Menlo,monospace;font-size:.72rem;color:var(--line);letter-spacing:.04em;user-select:all}
+.count{font-family:var(--display);font-size:2.4rem;font-weight:700;color:var(--gold);text-align:center;font-variant-numeric:tabular-nums}
+.app{display:grid;gap:20px}
+.wheel{position:relative;width:min(260px,78vw);margin:4px auto}
+.disc{transition:transform 4.2s cubic-bezier(.15,.7,.1,1);transform-origin:50% 50%;will-change:transform}
+.disc svg{display:block;width:100%;height:auto}
+.dop{display:grid;gap:10px;margin-top:4px}
+.dop .row{justify-content:center}
+.pointer{position:absolute;left:50%;top:-6px;width:0;height:0;transform:translateX(-50%);border-left:12px solid transparent;border-right:12px solid transparent;border-top:22px solid var(--cream);filter:drop-shadow(0 2px 2px rgba(0,0,0,.5));z-index:2}
+.rad .row{justify-content:center}
+@media (prefers-reduced-motion:reduce){.disc{transition:none}}
+.bouncer{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 20px;display:grid;gap:12px;justify-items:center;text-align:center}
+.bouncer .face{font-size:3rem;line-height:1}
+.bouncer h2{font-family:var(--display);font-weight:700;font-size:1.5rem;margin:0;text-wrap:balance;color:var(--cream)}
+.bouncer form{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;max-width:420px}
+.bouncer input{font:inherit;flex:1 1 180px;min-width:0;padding:10px 14px;border-radius:999px;border:2px solid var(--line);background:var(--bg2);color:var(--fg)}
+.bouncer input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.warn{margin:0;color:var(--bad);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.reward .btn{text-decoration:none;display:inline-block}
+.btn.umzug{text-decoration:none;display:inline-block;font-size:1.1rem;padding:12px 24px}
+.code.adresse{font-size:.85rem;color:var(--gold);margin:0;word-break:break-all}
+.dev{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--cream);color:var(--bg2);display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:.85rem;
+  padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.dev b{font-family:var(--display);font-size:1rem;min-width:7ch;text-align:center;font-variant-numeric:tabular-nums}
+.dev button{font:inherit;font-weight:700;background:var(--bg2);color:var(--cream);border:0;border-radius:999px;padding:4px 12px;cursor:pointer}
+.dev button:focus-visible{outline:3px solid var(--gold)}
+body.hat-dev{padding-bottom:96px}
+</style>
+
+<canvas id="schnee" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Adventskalender 2026</div>
+    <h1>Julis Adventsquiz</h1>
+    <p class="sub">Jeden Tag eine Frage. Ein Versuch. Richtig geraten heißt: vielleicht 🍬.</p>
+  </header>
+
+  <section id="gate" hidden></section>
+  <div id="app" class="app" hidden>
+  <div class="status" id="status"></div>
+  <section class="panel rad" id="rad" hidden></section>
+  <div class="grid" id="grid" aria-label="24 Türchen"></div>
+  <div class="legend">
+    <span class="lt">heute offen</span><span class="lc">richtig</span><span class="lw">falsch</span><span class="lm">verpasst</span>
+  </div>
+  <section class="panel" id="panel" hidden></section>
+  <footer id="foot"></footer>
+  </div>
+</div>
+<div class="dev" id="dev" hidden></div>
+
+<script>
+/* ============================================================
+   KONFIGURATION – hier anpassen
+   ============================================================ */
+const JAHR = 2026;                       // Dezember dieses Jahres
+const STORAGE_KEY = "quokka-advent-" + JAHR;
+
+// Eigene Adresse der App (GitHub Pages). Läuft die Datei woanders (z. B. im alten Artifact), zeigt sie nur noch
+// einen Umzugshinweis mit Link hierher und gibt den dort gespeicherten Spielstand im Link mit.
+const NEUE_ADRESSE = "https://jonasmuc.github.io/adventsquiz/";
+
+// Türsteher: Name und geheimes Wort (Groß-/Kleinschreibung egal).
+const NAME = "Juli";
+const GEHEIMWORT = "Tannenbaum";   // = Lösungswort des Kreuzworträtsels (kreuzwortraetsel.html), kommt in Türchen 2
+
+// Süßigkeiten-Budget: so viele Griffe in den Sack gibt es insgesamt. Sie werden bis zum 24. sicher aufgebraucht.
+// Richtige Antwort = Süßigkeit oder nichts (gewürfelt), falsche Antwort = nichts.
+const SUESSIGKEITEN = 15;   // inklusive Glücksrad-Gewinne: mehr als 15 gehen insgesamt nie raus
+// Ab diesem Tag gibt es Süßigkeiten aus dem Sack. Richtige Antworten an den Tagen davor geben je einen Dreh am Glücksrad.
+const SUESS_AB = 8;
+// Glücksrad: Felder insgesamt und davon Gewinnfelder (4 von 16 = Chance 1:4). Nicht ändern: Julis Drehs sind mit diesem Rad gespeichert.
+const RAD_FELDER = 16, RAD_GEWINNE = 4;
+// Doppelt oder nichts: ab diesem Tag darf nach einem Süßigkeiten-Treffer gedreht werden. Gewinn = 2 Süßigkeiten, Niete = 0.
+const DOPPELT_AB = 9;
+const DOPPELT_FELDER = 14, DOPPELT_GEWINNE = 6;   // 6 von 14 = Chance 3 von 7
+
+// Türchen 24: Weihnachtsgruß, dazu alle Süßigkeiten, die noch im Sack sind.
+const GRUSS_24 = "Frohe Weihnachten! Dein Lego-Quokka ist heute komplett. Zeit für ein Foto mit beiden.";
+
+// Fragen: `richtig` ist der Index in `antworten` (0-basiert). `fakt` wird nach der Antwort gezeigt.
+// `alleRichtig: true` zählt jede Antwort als richtig (Tag 24). Türchen 1 und 2 haben keine Frage, siehe unten.
+const FRAGEN = {
+  // Türchen 1 = QR-Code (Name beim Türsteher), Türchen 2 = Kreuzworträtsel (Lösungswort beim Türsteher). Fragen ab Tag 3.
+  3:{frage:"Was machen viele Australier an Heiligabend?",antworten:["Grillen am Strand, es ist Hochsommer", "Schlittschuhlaufen auf dem See", "Schnee schippen vor der Haustür", "Skifahren in den Bergen"],richtig:0,fakt:"Weihnachten fällt in Australien in den Sommer, oft bei über 30 Grad. In einem bekannten Weihnachtslied ziehen sechs weiße Kängurus den Schlitten, weil es den Rentieren zu heiß ist."},
+  4:{frage:"Welche Stadt ist die Hauptstadt von Western Australia, ganz im Südwesten des Kontinents?",antworten:["Perth", "Sydney", "Melbourne", "Canberra"],richtig:0,fakt:"Perth ist eine der abgelegensten Großstädte der Welt. Die nächste Millionenstadt ist über 2.000 Kilometer entfernt."},
+  5:{frage:"Vor Perth liegt eine kleine Insel: Rottnest Island. Woher hat sie ihren Namen?",antworten:["Ein Niederländer hielt die Tiere dort 1696 für Riesenratten: „Rattennest“", "Dort nisten viele rote Vögel", "Von einem Piraten namens Rott", "Vom Wort „rotten“, weil es dort so riecht"],richtig:0,fakt:"Willem de Vlamingh landete 1696 und schrieb über Ratten „so groß wie Katzen“. Es waren keine Ratten. Merk dir das."},
+  6:{frage:"Wie kommt man nach Rottnest Island?",antworten:["Mit der Fähre von Perth oder Fremantle", "Mit dem Zug", "Über eine lange Brücke", "Zu Fuß bei Ebbe"],richtig:0,fakt:"Etwa 30 Minuten Fähre. Auf der Insel gibt es fast keine Autos, alle fahren Rad."},
+  7:{frage:"Wie heißt Rottnest Island in der Sprache der Whadjuk Noongar, der Ureinwohner der Region?",antworten:["Wadjemup", "Uluru", "Kakadu", "Fremantle"],richtig:0,fakt:"Wadjemup. Die Noongar leben seit über 40.000 Jahren in dieser Gegend, lange bevor die Insel überhaupt eine Insel war."},
+  8:{frage:"Welche Legende erzählen die Noongar über Wadjemup?",antworten:["Die Seelen der Verstorbenen reisen über das Wasser dorthin", "Unter der Insel schläft ein riesiger Drache", "Bei Vollmond versinkt die Insel im Meer", "Die Insel wandert jedes Jahr ein Stück nach Norden"],richtig:0,fakt:"Wadjemup bedeutet ungefähr „Ort jenseits des Wassers, wo die Geister sind“. Vor rund 7.000 Jahren war die Insel noch mit dem Festland verbunden, dann stieg das Meer."},
+  9:{frage:"Schätzfrage: Wie weit ist Rottnest Island von Deutschland entfernt, Luftlinie?",antworten:["Rund 14.000 Kilometer", "Rund 4.000 Kilometer", "Rund 40.000 Kilometer", "Rund 1.400 Kilometer"],richtig:0,fakt:"Etwa 14.000 Kilometer. Einmal um die Erde sind 40.000, du wärst also gut ein Drittel rum."},
+  10:{frage:"Wie viele Teile hat dein Modell, wenn es am 24. fertig ist?",antworten:["2.490", "1.249", "4.290", "920"],richtig:0,fakt:"2.490 Steine. Bis Weihnachten sind sie alle verbaut."},
+  11:{frage:"Das Tier, das du baust, heißt wissenschaftlich „Setonix brachyurus“. Was bedeutet „brachyurus“?",antworten:["Kurzschwanz", "Lächelndes Gesicht", "Nachtspringer", "Inselratte"],richtig:0,fakt:"Der Schwanz ist kurz und fast nackt. Dafür ist er ein guter Stützpfeiler beim Sitzen. Morgen darfst du raten."},
+  12:{frage:"Was glaubst du, baust du hier gerade zusammen?",antworten:["Ein Quokka", "Ein Wombat", "Ein Wallaby", "Ein Koala"],richtig:0,fakt:"Ein Quokka! Rund 10.000 von ihnen leben auf Rottnest Island. Ab jetzt nennen wir es beim Namen."},
+  13:{frage:"Was fressen Quokkas?",antworten:["Gräser, Blätter und andere Pflanzen", "Kleine Fische", "Insekten und Käfer", "Pommes von Touristen"],richtig:0,fakt:"Reine Pflanzenfresser. Füttern ist auf Rottnest verboten, weil Menschenessen sie krank macht."},
+  14:{frage:"Was ist das beliebteste Selfie auf Rottnest Island?",antworten:["Ein Foto mit einem lächelnden Quokka", "Ein Foto mit dem alten Leuchtturm", "Ein Foto mit der Fähre im Hintergrund", "Ein Foto mit einem Hai vor der Küste"],richtig:0,fakt:"Weil Quokkas so neugierig sind, kommen sie oft von selbst näher. Roger Federer und Chris Hemsworth haben auch eins."},
+  15:{frage:"Wie bewegen sich Quokkas fort?",antworten:["Sie hüpfen auf den Hinterbeinen", "Sie laufen auf vier Pfoten wie Katzen", "Sie fliegen kurze Strecken", "Sie rollen sich wie ein Igel"],richtig:0,fakt:"Kleine Hüpfer, oft durch selbst getrampelte Tunnel im hohen Gras. Quokkas gehören zur Familie der Kängurus."},
+  16:{frage:"Auf Rottnest gibt es kaum Süßwasser. Wie kommen Quokkas an Flüssigkeit?",antworten:["Vor allem über die Feuchtigkeit in Pflanzen", "Sie lecken morgens den Tau von Blättern", "Sie graben mit den Vorderpfoten nach Grundwasser", "Sie trinken aus Felsbecken nach dem Regen"],richtig:0,fakt:"Quokkas kommen monatelang fast ohne Trinken aus. Saftige Blätter reichen ihnen."},
+  17:{frage:"Wie heißt ein Quokka-Baby?",antworten:["Joey", "Puppy", "Kit", "Quokkalino"],richtig:0,fakt:"Wie bei allen Kängurus heißt das Junge Joey."},
+  18:{frage:"Wann sind Quokkas am aktivsten?",antworten:["Nachts", "Mittags in der Sonne", "Nur wenn es regnet", "Rund um die Uhr"],richtig:0,fakt:"Quokkas sind nachtaktiv. Tagsüber dösen sie im Schatten dichter Büsche."},
+  19:{frage:"Welchen Schutzstatus hat das Quokka?",antworten:["Gefährdet", "Ausgestorben", "Überhaupt nicht gefährdet", "Haustier"],richtig:0,fakt:"Auf dem Festland machen ihnen eingeschleppte Füchse und Katzen das Leben schwer. Rottnest ist fuchsfrei."},
+  20:{frage:"Wie lange bleibt ein Quokka-Baby im Beutel der Mutter?",antworten:["Etwa 6 Monate", "Eine Woche", "Zwei Jahre", "Quokkas haben gar keinen Beutel"],richtig:0,fakt:"Nach nur 27 Tagen Schwangerschaft kommt das winzige Joey zur Welt und wächst dann rund ein halbes Jahr im Beutel."},
+  21:{frage:"Können Quokkas klettern?",antworten:["Ja, auf kleine Bäume und Büsche, etwa 1,5 Meter hoch", "Nur die Jungtiere, die Erwachsenen sind zu schwer", "Nein, sie graben stattdessen Höhlen in den Sand", "Nur auf Felsen, auf Bäume kommen sie nicht"],richtig:0,fakt:"Für ein Känguru ist das ungewöhnlich. Sie klettern, um an frische Blätter zu kommen."},
+  22:{frage:"Wie leben Quokkas zusammen?",antworten:["In Gruppen mit einem Chef-Männchen", "Als strikte Einzelgänger", "Immer als ein festes Pärchen", "In Familien mit Mutter und Kind"],richtig:0,fakt:"Rund um Wasserstellen bilden sich Gruppen von bis zu 150 Tieren, und ein dominantes Männchen gibt den Ton an."},
+  23:{frage:"Das Quokka hat einen berühmten Spitznamen. Welchen?",antworten:["Das glücklichste Tier der Welt", "Der Clown des Busches", "Der kleine Boxer", "Der Schlafkönig"],richtig:0,fakt:"Sein „Lächeln“ kommt von der Form seines Mauls. Es grinst also auch, wenn es müde ist. Schau dir dein Modell an."},
+  24:{frage:"Letzte Frage: Was ist das beste Weihnachtsgeschenk 2026?",antworten:["Ein selbst gebautes Lego-Quokka", "Socken", "Ein Staubsauger", "Noch mehr Quokka-Fragen"],richtig:0,alleRichtig:true,fakt:"Alles richtig. Frohe Weihnachten, Juli!"}
+};
+/* ============================================================ */
+
+
+function testTag(){ const h = location.hash.match(/^#tag(\d{1,2})?$/); return h ? Math.min(31, Math.max(1, +(h[1] || 1))) : 0; }
+function heute(){
+  const tt = testTag();                                           // Testmodus: #tag5 simuliert den 5. Dezember, #tag allein den 1.
+  if (tt) return new Date(JAHR, 11, tt);
+  const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+}
+function tagIndex(d){                                          // 0 = vor dem 1.12., 1..24 = Advent, 25 = danach
+  const start = new Date(JAHR, 11, 1);
+  const diff = Math.round((d - start) / 86400000);
+  if (diff < 0) return 0; if (diff > 23) return 25; return diff + 1;
+}
+function load(){ try{ const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); s.tage = s.tage || {}; s.rad = s.rad || []; return s; }catch(e){ return {tage:{}, rad:[]}; } }
+function save(s){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }catch(e){} }
+let state = load();
+if (location.hash === "#reset"){ state = {tage:{}, rad:[]}; save(state); location.hash = ""; }
+
+/* ---------- Spielstand-Code: Sicherung und Wiederherstellung ----------
+   Der Code steht klein in der Fußzeile. Zeichen je Tag ab Tag 3: r = richtig mit Süßigkeit, o = richtig ohne,
+   f = falsch, x = nicht gespielt. Nach einem Bindestrich das Glücksrad: g = Gewinn, n = Niete.
+   Wiederherstellen: Adresse + #code-oofoo-n  (Türsteher gilt dann als bestanden). */
+function hashLeeren(){ try { history.replaceState(null, "", location.pathname + location.search); } catch(e){ location.hash = ""; } }
+function fortschritt(s){ return Object.keys((s && s.tage) || {}).filter(t => +t >= 3).length + ((s && s.rad) || []).length; }
+
+/* ---------- Voller Spielstand im Link (#stand-…): für den Umzug von der alten Adresse ----------
+   Anders als der kurze Code gehen dabei auch Julis gewählte Antworten und die Rad-Stellungen mit.
+   Ein Link überschreibt nie einen Stand, der schon weiter ist: den Link nochmal zu öffnen ist harmlos. */
+function standPacken(){ try { return btoa(unescape(encodeURIComponent(JSON.stringify(state)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); } catch(e){ return ""; } }
+function standAuspacken(t){ try { return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, "+").replace(/_/g, "/"))))); } catch(e){ return null; } }
+function standSaeubern(s){                                      // nur bekannte Felder mit geprüften Werten übernehmen
+  if (!s || typeof s !== "object" || !s.tage || typeof s.tage !== "object") return null;
+  const zeit = v => { const d = new Date(v); return isNaN(d) ? new Date().toISOString() : d.toISOString(); };
+  const zahl = (v, min, max) => { v = Number(v); return isFinite(v) ? Math.min(max, Math.max(min, v)) : min; };
+  const neu = {tage:{}, rad:[]};
+  if (s.gate && s.gate.ok) neu.gate = {name: NAME, ok: true};
+  for (let t = 1; t <= 24; t++){
+    const a = s.tage[t]; if (!a || typeof a !== "object") continue;
+    const e = {wahl: (a.wahl === null || a.wahl === undefined) ? null : Math.round(zahl(a.wahl, 0, 3)), richtig: !!a.richtig, am: zeit(a.am)};
+    if (a.belohnung !== undefined){ e.belohnung = a.belohnung === "candy" ? "candy" : "none"; e.anzahl = Math.round(zahl(a.anzahl, 0, SUESSIGKEITEN)); }
+    for (const k of ["qr", "raetsel", "finale", "wiederhergestellt"]) if (a[k]) e[k] = true;
+    if (a.doppelt && typeof a.doppelt === "object") e.doppelt = a.doppelt.entschieden === "rad"
+      ? {entschieden:"rad", gewinn: !!a.doppelt.gewinn, feld: Math.round(zahl(a.doppelt.feld, 0, DOPPELT_FELDER - 1)), winkel: zahl(a.doppelt.winkel, 0, 1e7), am: zeit(a.doppelt.am)}
+      : {entschieden:"sicher", am: zeit(a.doppelt.am)};
+    neu.tage[t] = e;
+  }
+  if (Array.isArray(s.rad)) neu.rad = s.rad.slice(0, 24).map(r => ({gewinn: !!(r && r.gewinn), feld: Math.round(zahl(r && r.feld, 0, RAD_FELDER - 1)), winkel: zahl(r && r.winkel, 0, 1e7), am: zeit(r && r.am)}));
+  return neu;
+}
+function standAusLink(){
+  const m = location.hash.match(/^#stand-([A-Za-z0-9_-]+)$/);
+  if (!m) return false;
+  const neu = standSaeubern(standAuspacken(m[1]));
+  if (neu && (fortschritt(neu) > fortschritt(state) || !(state.gate && state.gate.ok))){ state = neu; save(state); }
+  hashLeeren(); return true;
+}
+function lokal(){ return location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname); }
+function umgezogen(){                                           // läuft die Datei noch an der alten Adresse?
+  if (lokal()) return location.hash === "#umzug";               // lokal zum Testen: #umzug
+  try { return !!NEUE_ADRESSE && location.hostname !== new URL(NEUE_ADRESSE).hostname; } catch(e){ return false; }
+}
+
+function codeErzeugen(){
+  let tage = "";
+  for (let t = 3; t <= 24; t++){ const a = state.tage[t]; tage += !a ? "x" : !a.richtig ? "f" : (a.belohnung === "candy" && (a.anzahl || 0) >= 2) ? "d" : (a.belohnung === "candy" && (a.anzahl || 0) > 0) ? "r" : "o"; }
+  tage = tage.replace(/x+$/, "") || "x";
+  const rad = state.rad.map(r => r.gewinn ? "g" : "n").join("");
+  return tage + (rad ? "-" + rad : "");
+}
+function codeWiederherstellen(eingabe){
+  const quelle = eingabe !== undefined ? "#" + eingabe.trim().toLowerCase() : location.hash;
+  const m = quelle.match(/^#code-([rofxd]*)(?:-([gn]*))?$/i);
+  if (!m) return false;
+  // Aus einem Link nur übernehmen, wenn der Code weiter ist als der Stand hier. Getippt gilt er immer.
+  if (eingabe === undefined && fortschritt(state) > 0 && m[1].replace(/x/gi, "").length + (m[2] || "").length <= fortschritt(state)){ hashLeeren(); return false; }
+  const jetzt = new Date().toISOString();
+  state.gate = {name: NAME, ok: true};
+  if (!state.tage[1]) state.tage[1] = {wahl:null, richtig:true, am:jetzt, qr:true, belohnung:"none", anzahl:0};
+  if (!state.tage[2]) state.tage[2] = {wahl:null, richtig:true, am:jetzt, raetsel:true, belohnung:"none", anzahl:0};
+  [...m[1].toLowerCase()].forEach((c, i) => {
+    const t = i + 3; if (t > 24 || c === "x") return;
+    if (c === "f") state.tage[t] = {wahl:null, richtig:false, am:jetzt, wiederhergestellt:true};
+    else state.tage[t] = Object.assign({wahl:0, richtig:true, am:jetzt, wiederhergestellt:true, belohnung: (c === "r" || c === "d") ? "candy" : "none", anzahl: c === "d" ? 2 : c === "r" ? 1 : 0}, c === "d" ? {doppelt:{entschieden:"rad", gewinn:true, feld:0, winkel:360 * 5 + 360 - .5 * 360 / DOPPELT_FELDER, wiederhergestellt:true}} : {});
+  });
+  if (m[2] !== undefined){
+    let winkel = 0;
+    state.rad = [...m[2].toLowerCase()].map(c => { const gewinn = c === "g"; const feld = gewinn ? 0 : 1; winkel += 360 * 5 + (360 - (feld + .5) * 360 / RAD_FELDER) - (winkel % 360); return {gewinn, feld, winkel, am:jetzt, wiederhergestellt:true}; });
+  }
+  save(state); sitzungMerken(); if (eingabe === undefined) hashLeeren(); return true;
+}
+
+// deterministische Mischung der Antworten pro Tag, damit "richtig" nicht immer oben steht
+function mischen(tag, n){
+  const idx = [...Array(n).keys()]; let s = tag * 9301 + 49297;
+  for (let i = n - 1; i > 0; i--){ s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  return idx;
+}
+const fmt = new Intl.DateTimeFormat("de-DE", {weekday:"long", day:"numeric", month:"long"});
+// Feste, aber gemischte Reihenfolge der Türchen im Gitter: das offene Türchen muss man suchen.
+const REIHENFOLGE = mischen(2026, 24).map(i => i + 1);
+const BUCHSTABE = "ABCD";
+
+function vergeben(){ return Object.entries(state.tage).reduce((n, [k, a]) => n + (+k >= SUESS_AB ? (a.anzahl || 0) : 0), 0); }
+function istSuess(tag, a){ return !!a && a.belohnung === "candy" && tag >= SUESS_AB && (a.anzahl || 0) > 0; }
+function doppeltOffen(tag, a){ return !!a && a.richtig && a.belohnung === "candy" && a.anzahl === 1 && !a.doppelt && !a.finale && tag >= DOPPELT_AB && tag >= SUESS_AB && uebrig() >= 1; }
+function radGewinne(){ return state.rad.filter(r => r.gewinn).length; }
+function radDrehungen(){ return Object.entries(state.tage).filter(([k, a]) => +k >= 3 && +k < SUESS_AB && a.richtig).length; }
+function radOffen(){ return Math.max(0, radDrehungen() - state.rad.length); }
+function uebrig(){ return Math.max(0, SUESSIGKEITEN - vergeben() - radGewinne()); }
+
+// Belohnung für heute würfeln. Früh selten, zum Ende hin häufiger; wenn nur noch so viele Tage wie
+// Süßigkeiten übrig sind, gibt es garantiert eine. Tag 24 leert den Sack komplett.
+function belohnungWuerfeln(tag){
+  if (tag < SUESS_AB) return {belohnung:"none", anzahl:0};                // davor zählt die Antwort fürs Glücksrad
+  const rest = uebrig(), tageUebrig = 24 - tag + 1;
+  if (tag === 24) return {belohnung: rest > 0 ? "candy" : "none", anzahl: rest, finale:true};
+  if (rest <= 0) return {belohnung:"none", anzahl:0};
+  if (rest >= tageUebrig - 1) return {belohnung:"candy", anzahl:1};      // sonst reicht es nicht mehr
+  const rampe = 0.25 + 0.75 * (tag - 1) / 23;                              // 0.25 am 1.12. bis 1.0 am 24.12.: anfangs selten, später häufig
+  const p = Math.min(1, (rest / tageUebrig) * rampe * 1.6);
+  return Math.random() < p ? {belohnung:"candy", anzahl:1} : {belohnung:"none", anzahl:0};
+}
+
+// Türchen 1 = QR-Code gescannt und Name genannt. Türchen 2 = Lösungswort des Kreuzworträtsels. Beide ohne Süßigkeit.
+function tuerchenEins(){ if (!state.tage[1]) state.tage[1] = {wahl:null, richtig:true, am:new Date().toISOString(), qr:true, belohnung:"none", anzahl:0}; }
+function tuerchenZwei(){ if (!state.tage[2]) state.tage[2] = {wahl:null, richtig:true, am:new Date().toISOString(), raetsel:true, belohnung:"none", anzahl:0}; }
+
+function zustand(tag, t){
+  if (state.tage[tag]) return state.tage[tag].richtig ? "correct" : "wrong";
+  if (t === 0 || tag > t) return "locked";
+  if (tag < t) return "missed";
+  return "today";
+}
+
+/* ---------- Türsteher ---------- */
+let sitzungOk = (() => { try { return sessionStorage.getItem(STORAGE_KEY + "-ok") === "1"; } catch(e){ return false; } })();
+function sitzungMerken(){ sitzungOk = true; try { sessionStorage.setItem(STORAGE_KEY + "-ok", "1"); } catch(e){} }
+function tuersteher(){
+  const gate = document.getElementById("gate"), app = document.getElementById("app");
+  if (state.gate && state.gate.ok && sitzungOk){ tuerchenEins(); tuerchenZwei(); save(state); gate.hidden = true; app.hidden = false; return true; }
+  app.hidden = true; gate.hidden = false; devLeiste();
+  if (umgezogen()){                                               // alte Adresse: nur noch der Wegweiser
+    const mit = fortschritt(state) > 0 || (state.gate && state.gate.ok);
+    const ziel = NEUE_ADRESSE + (mit ? "#stand-" + standPacken() : "");
+    gate.innerHTML = `<div class="bouncer"><div class="face" aria-hidden="true">🎄</div>
+      <h2>Das Adventsquiz ist umgezogen.</h2>
+      <p class="hint">Dein Kalender hat eine neue Adresse. Dort bleibt dein Spielstand sicher gespeichert.${mit ? " Dein Stand von hier kommt automatisch mit." : ""}</p>
+      <a class="btn umzug" href="${ziel}" target="_blank" rel="noopener">Zum Adventsquiz</a>
+      <p class="hint">Falls der Knopf nichts tut, diese Adresse im Browser öffnen:</p>
+      <p class="code adresse">${NEUE_ADRESSE.replace(/^https:\/\//, "")}</p></div>`;
+    return false;
+  }
+  const leer = !(state.gate && state.gate.ok) && tagIndex(heute()) > 2;   // nach dem 2.12. ohne Stand: vermutlich verloren
+  let schritt = 1;                                               // Name und Lösungswort bei jedem Öffnen
+  const zeichnen = (meldung) => {
+    const name = state.gate && state.gate.name;
+    gate.innerHTML = `<div class="bouncer"><div class="face" aria-hidden="true">🐾</div>
+      <h2>${schritt === 1 ? (state.gate && state.gate.ok ? "Der Türsteher. Wie immer: Name?" : "Halt! Hier wacht der Türsteher.") : `Hallo ${name}. Und jetzt das Lösungswort aus deinem Rätsel.`}</h2>
+      <p class="hint">${schritt === 1 ? (state.gate && state.gate.ok ? "Dein Spielstand ist hier gespeichert. Name und Lösungswort, dann geht es weiter." : leer ? "Auf diesem Gerät ist noch kein Spielstand gespeichert. Schon gespielt? Dann frag Jonas nach deinem Code, bevor du weitermachst." : "QR-Code gefunden. Dieser Kalender gehört genau einer Person. Wie heißt du?") : "Türchen 1 ist damit geschafft. In Türchen 2 steckt ein Kreuzworträtsel. Sein Lösungswort öffnet den Rest."}</p>
+      ${meldung ? `<p class="warn">${meldung}</p>` : ""}
+      <form id="gateform"><label for="gatein" class="sr">${schritt === 1 ? "Dein Name" : "Lösungswort"}</label>
+      <input id="gatein" autocomplete="off" autocapitalize="off" placeholder="${schritt === 1 ? "Dein Name" : "Lösungswort"}" required>
+      <button type="submit" class="btn">${schritt === 1 ? "Das bin ich" : "Aufmachen"}</button></form></div>`;
+    const inp = document.getElementById("gatein"); inp.focus();
+    document.getElementById("gateform").addEventListener("submit", e => {
+      e.preventDefault(); const v = inp.value.trim();
+      if (schritt === 1){
+        if (/^code-/i.test(v)){ if (codeWiederherstellen(v)){ sitzungMerken(); tuersteher(); render(); return; } return zeichnen("Diesen Code kenne ich nicht."); }
+        if (v.toLowerCase() !== NAME.toLowerCase()) return zeichnen(`Hm. ${v || "Niemand"}? Kenne ich nicht. Hier kommt nur eine ganz bestimmte Person rein.`);
+        state.gate = Object.assign({}, state.gate, {name: NAME}); tuerchenEins(); save(state); schritt = 2; zeichnen();
+      } else {
+        if (v.toLowerCase() !== GEHEIMWORT.toLowerCase()) return zeichnen("Das ist nicht das Lösungswort. Der Türsteher bleibt sitzen und lächelt dich nur an.");
+        const erstesMal = !(state.gate && state.gate.ok);
+        state.gate = {name: NAME, ok: true}; tuerchenZwei(); save(state); sitzungMerken(); tuersteher(); render(); if (erstesMal) oeffnen(2);
+      }
+    });
+  };
+  zeichnen();
+  return false;
+}
+
+/* ---------- Testmodus (#tag, nur für Jonas) ---------- */
+function devLeiste(){
+  const dev = document.getElementById("dev"), tt = testTag();
+  document.body.classList.toggle("hat-dev", !!tt);
+  if (!tt){ dev.hidden = true; return; }
+  dev.hidden = false;
+  dev.innerHTML = `<span>Testmodus</span><button type="button" id="devPrev">◀</button><b>${tt}. Dez.</b><button type="button" id="devNext">▶</button><button type="button" id="devReset">Alles zurücksetzen</button><button type="button" id="devAus">Beenden</button>`;
+  document.getElementById("devPrev").addEventListener("click", () => { location.hash = "#tag" + Math.max(1, tt - 1); });
+  document.getElementById("devNext").addEventListener("click", () => { location.hash = "#tag" + Math.min(25, tt + 1); });
+  document.getElementById("devReset").addEventListener("click", () => { state = {tage:{}}; save(state); document.getElementById("panel").hidden = true; render(); });
+  document.getElementById("devAus").addEventListener("click", () => { location.hash = ""; });
+}
+
+/* ---------- Glücksrad ---------- */
+function gewinnfelder(felder, gewinne){ return Array.from({length: gewinne}, (_, i) => Math.round(i * felder / gewinne)); }   // gleichmäßig verteilt
+const RAD_GEWINNFELDER = gewinnfelder(RAD_FELDER, RAD_GEWINNE);
+const DOPPELT_GEWINNFELDER = gewinnfelder(DOPPELT_FELDER, DOPPELT_GEWINNE);
+let radDreht = false;
+function radSvg(felder = RAD_FELDER, gf = RAD_GEWINNFELDER){
+  const r = 120, cx = 130, cy = 130, step = 360 / felder, farben = ["#D63B47", "#2E6B4A", "#F3E7CF", "#2E6B4A"];
+  let out = "";
+  for (let i = 0; i < felder; i++){
+    const a0 = (i * step - 90) * Math.PI / 180, a1 = ((i + 1) * step - 90) * Math.PI / 180;
+    const gewinn = gf.includes(i);
+    const fill = gewinn ? "#E6B85C" : farben[i % farben.length];
+    out += `<path d="M${cx},${cy} L${cx + r * Math.cos(a0)},${cy + r * Math.sin(a0)} A${r},${r} 0 0 1 ${cx + r * Math.cos(a1)},${cy + r * Math.sin(a1)} Z" fill="${fill}" stroke="#0D2417" stroke-width="2"/>`;
+    const am = ((i + .5) * step - 90) * Math.PI / 180, tx = cx + r * .72 * Math.cos(am), ty = cy + r * .72 * Math.sin(am);
+    out += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" font-size="${gewinn ? 18 : 12}" text-anchor="middle" dominant-baseline="central" transform="rotate(${(i + .5) * step} ${tx.toFixed(1)} ${ty.toFixed(1)})">${gewinn ? "🍬" : "❄"}</text>`;
+  }
+  out += `<circle cx="${cx}" cy="${cy}" r="14" fill="#F7EFE2" stroke="#0D2417" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 260 260" aria-hidden="true">${out}</svg>`;
+}
+function radZeichnen(){
+  const el = document.getElementById("rad"), gesamt = radDrehungen(), offen = radOffen();
+  if (gesamt === 0 || radDreht){ if (gesamt === 0) el.hidden = true; return; }
+  el.hidden = false;
+  const letztes = state.rad[state.rad.length - 1];
+  const verlauf = state.rad.map(r => r.gewinn ? "🍬" : "❄").join(" ");
+  el.innerHTML = `<h2>Glücksrad</h2>
+    <p class="hint">Für jede richtige Antwort vor dem ${SUESS_AB}. Dezember gibt es einen Dreh. ${RAD_GEWINNE} von ${RAD_FELDER} Feldern bringen eine Süßigkeit.</p>
+    <div class="wheel"><div class="pointer" aria-hidden="true"></div><div class="disc" id="disc">${radSvg()}</div></div>
+    <div id="radres">${letztes ? (letztes.gewinn ? `<div class="reward"><span class="big" aria-hidden="true">🍬</span><span class="ttl">Treffer!</span><p>Griff in den Süßigkeiten-Sack.</p></div>` : `<p class="hint">Letzter Dreh: leider nichts.</p>`) : ""}</div>
+    ${verlauf ? `<p class="hint">Bisher: ${verlauf}</p>` : ""}
+    <div class="row">${offen > 0 ? `<button type="button" class="btn" id="dreh">Drehen (noch ${offen})</button>` : `<span class="hint">Alle Drehs verbraucht.</span>`}</div>`;
+  const disc = document.getElementById("disc");
+  if (letztes) disc.style.transform = `rotate(${letztes.winkel}deg)`;
+  const btn = document.getElementById("dreh");
+  if (btn) btn.addEventListener("click", drehen);
+}
+function drehen(){
+  if (radDreht || radOffen() <= 0) return;
+  const gewinn = Math.random() < RAD_GEWINNE / RAD_FELDER;
+  const kandidaten = [...Array(RAD_FELDER).keys()].filter(i => RAD_GEWINNFELDER.includes(i) === gewinn);
+  const feld = kandidaten[Math.floor(Math.random() * kandidaten.length)];
+  const mitte = (feld + .5) * 360 / RAD_FELDER;
+  const vorher = state.rad.length ? state.rad[state.rad.length - 1].winkel : 0;
+  const winkel = vorher - (vorher % 360) + 360 * 5 + (360 - mitte);     // Feldmitte landet unter dem Zeiger
+  state.rad.push({gewinn, feld, winkel, am: new Date().toISOString()}); save(state);   // Ergebnis steht fest, bevor es sich dreht
+  const disc = document.getElementById("disc"), btn = document.getElementById("dreh"), res = document.getElementById("radres");
+  if (btn) btn.disabled = true; if (res) res.innerHTML = "";
+  const sofort = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  radDreht = true;
+  const fertig = () => { radDreht = false; render(); };
+  if (sofort){ fertig(); return; }
+  disc.addEventListener("transitionend", fertig, {once:true});
+  requestAnimationFrame(() => { disc.style.transform = `rotate(${winkel}deg)`; });
+  setTimeout(() => { if (radDreht) fertig(); }, 5000);                 // Fallback, falls transitionend ausbleibt
+}
+
+/* ---------- Kalender ---------- */
+function render(){
+  if (!tuersteher()) return;
+  const d = heute(), t = tagIndex(d);
+  const tage = state.tage;
+  const richtige = Object.values(tage).filter(a => a.richtig).length;
+  const gespielt = Object.keys(tage).length;
+  const st = document.getElementById("status");
+  const sack = `<span class="pill">🍬 ${vergeben() + radGewinne()}</span>`;
+  if (t <= 2){
+    st.innerHTML = `<div><strong>Türchen 1 und 2 sind geschafft.</strong><div class="hint">Türchen 3 öffnet am ${fmt.format(new Date(JAHR, 11, 3))}. Ab dann gibt es jeden Tag genau eine Frage und einen Versuch. Richtig geraten heißt: vielleicht ein Griff in den Süßigkeiten-Sack. Wer einen Tag verpasst, verpasst ihn.</div></div>${sack}`;
+  } else if (t === 25){
+    st.innerHTML = `<div><strong>Der Kalender ist vorbei.</strong><div class="hint">Gespielt: ${gespielt} von 24. Richtig: ${richtige}.</div></div><span class="pill">${richtige} / 24</span>`;
+  } else {
+    const offen = !tage[t];
+    st.innerHTML = `<div><strong>${fmt.format(d)}</strong><div class="hint">${offen ? `Türchen ${t} ist offen. Hinter der richtigen Antwort wartet vielleicht eine Süßigkeit. Ob heute, siehst du erst danach.` : (t === 24 ? `Das war das letzte Türchen. Frohe Weihnachten!` : `Türchen ${t} ist für heute erledigt. Morgen geht es weiter.`)}</div></div>${sack}`;
+  }
+
+  const grid = document.getElementById("grid"); grid.innerHTML = "";
+  REIHENFOLGE.forEach((tag, pos) => {
+    const z = zustand(tag, t), a = tage[tag];
+    const b = document.createElement(z === "locked" || z === "missed" ? "div" : "button");
+    b.className = "door " + z + " v" + (pos % 4); b.dataset.tag = tag;
+    if (b.tagName === "BUTTON"){ b.type = "button"; b.setAttribute("aria-label", `Türchen ${tag}`); b.addEventListener("click", () => oeffnen(tag)); }
+    let tease = "";
+    if (z === "correct") tease = a.finale ? "🎄" : a.qr ? "📱" : a.raetsel ? "🧩" : istSuess(tag, a) ? "🍬" : (a.doppelt && a.doppelt.entschieden === "rad") ? "🎲" : "✓"; else if (z === "today") tease = "❔";
+    const mark = z === "wrong" || z === "missed" ? "✗" : "";
+    b.innerHTML = `<span class="n">${tag}</span><span class="tease" aria-hidden="true">${tease}</span>${mark ? `<span class="mark">${mark}</span>` : ""}`;
+    grid.appendChild(b);
+  });
+
+  document.getElementById("foot").innerHTML = `<div class="score"><span>Gespielt <b>${gespielt}</b></span><span>Richtig <b>${richtige}</b></span><span>🍬 <b>${vergeben() + radGewinne()}</b></span></div><div class="code">Code ${codeErzeugen()}</div>`;
+
+  radZeichnen();
+  devLeiste();
+  const panel = document.getElementById("panel");
+  if (t >= 1 && t <= 24 && !tage[t] && panel.hidden) oeffnen(t);
+  else if (!panel.hidden && panel.dataset.tag){ const tg = +panel.dataset.tag; if (zustand(tg, t) === "locked" || zustand(tg, t) === "missed") panel.hidden = true; }
+}
+
+function oeffnen(tag){
+  const d = heute(), t = tagIndex(d), z = zustand(tag, t);
+  if (z === "locked" || z === "missed") return;
+  const q = FRAGEN[tag], panel = document.getElementById("panel");
+  panel.dataset.tag = tag; panel.hidden = false;
+  if (tag <= 2){
+    const kopf = tag === 1
+      ? `<span class="ic" aria-hidden="true">📱</span><span>QR-Code gescannt und beim Türsteher gemeldet. Türchen 1 ist damit geschafft.</span>`
+      : `<span class="ic" aria-hidden="true">🧩</span><span>Kreuzworträtsel gelöst. Das Lösungswort war <b>${GEHEIMWORT.toUpperCase()}</b>.</span>`;
+    panel.innerHTML = `<h2>Türchen ${tag}</h2><div class="teaser">${kopf}</div><div id="res"></div><div class="row"><button type="button" class="btn ghost" id="close">Schließen</button></div>`;
+    document.getElementById("close").addEventListener("click", () => { panel.hidden = true; });
+    if (tag === 2) ergebnis(2);
+    panel.scrollIntoView({behavior:"smooth", block:"start"}); return;
+  }
+  const reihenfolge = mischen(tag, q.antworten.length);
+  const antw = state.tage[tag];
+
+  let html = `<h2>Türchen ${tag}</h2>
+    <div class="teaser"><span class="ic" aria-hidden="true">${antw ? (antw.richtig ? (istSuess(tag, antw) ? "🍬" : "✓") : "✗") : "❔"}</span><span>${antw ? "Dieses Türchen ist erledigt." : `Richtig beantwortet gibt es heute <b>vielleicht eine Süßigkeit</b>. Du hast genau einen Versuch.`}</span></div>
+    <p class="q">${q.frage}</p><div class="opts" id="opts">`;
+  reihenfolge.forEach((orig, i) => {
+    let cls = "opt";
+    if (antw){ if (orig === q.richtig || (q.alleRichtig && orig === antw.wahl)) cls += " is-correct"; else if (orig === antw.wahl) cls += " is-wrong"; }
+    html += `<button type="button" class="${cls}" data-orig="${orig}" ${antw ? "disabled" : ""}><span class="l">${BUCHSTABE[i]}</span><span>${q.antworten[orig]}</span></button>`;
+  });
+  html += `</div><div id="res"></div>`;
+  if (!antw) html += `<p class="hint">Tipp: Erst denken, dann tippen. Nach dem ersten Tipp ist das Türchen zu.</p>`;
+  html += `<div class="row"><button type="button" class="btn ghost" id="close">Schließen</button></div>`;
+  panel.innerHTML = html;
+  panel.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => antworten(tag, +b.dataset.orig)));
+  document.getElementById("close").addEventListener("click", () => { panel.hidden = true; });
+  if (antw) ergebnis(tag);
+  panel.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function antworten(tag, wahl){
+  if (state.tage[tag]) return;                                  // nur ein Versuch
+  const z = zustand(tag, tagIndex(heute())); if (z !== "today") return;
+  const q = FRAGEN[tag];
+  const richtig = q.alleRichtig || wahl === q.richtig;
+  const eintrag = {wahl, richtig, am: new Date().toISOString()};
+  if (richtig){
+    Object.assign(eintrag, belohnungWuerfeln(tag));
+  }
+  state.tage[tag] = eintrag;
+  save(state);
+  document.querySelectorAll("#opts .opt").forEach(b => {
+    b.disabled = true; const o = +b.dataset.orig;
+    if (o === q.richtig || (q.alleRichtig && o === wahl)) b.classList.add("is-correct"); else if (o === wahl) b.classList.add("is-wrong");
+  });
+  oeffnen(tag); render();
+}
+
+function ergebnis(tag){
+  const q = FRAGEN[tag], a = state.tage[tag], res = document.getElementById("res");
+  if (!res) return;
+  if (!a.richtig){
+    res.innerHTML = `<div class="result badr"><h3>Leider falsch.</h3><p>Richtig wäre: <b>${q.antworten[q.richtig]}</b>.</p><p>${q.fakt}</p><p class="hint">Heute keine Süßigkeit. Morgen wartet die nächste Frage.</p></div>`;
+    return;
+  }
+  let karte = "";
+  if (a.finale){
+    karte = `<div class="reward"><span class="big" aria-hidden="true">🎄</span><span class="ttl">Das letzte Türchen</span><p>${GRUSS_24}</p></div>`;
+    if (a.anzahl > 0) karte += `<div class="reward"><span class="big" aria-hidden="true">🍬</span><span class="ttl">Und der Rest vom Sack</span><p>Noch ${a.anzahl} ${a.anzahl === 1 ? "Süßigkeit" : "Süßigkeiten"} ${a.anzahl === 1 ? "war" : "waren"} drin. ${a.anzahl === 1 ? "Die wird" : "Die werden"} jetzt mit Jonas geteilt. Halbe-halbe, keine Diskussion.</p></div>`;
+  } else if (a.doppelt && a.doppelt.entschieden === "rad"){
+    karte = doppeltKarte(tag, a, false);
+  } else if (istSuess(tag, a)){
+    karte = `<div class="reward"><span class="big" aria-hidden="true">🍬</span><span class="ttl">Griff in den Süßigkeiten-Sack</span><p>Such dir etwas aus.</p></div>`;
+    if (doppeltOffen(tag, a)) karte += `<div class="dop"><p class="q">Doppelt oder nichts?</p><p class="hint">Ein Dreh am Rad: ${DOPPELT_GEWINNE} von ${DOPPELT_FELDER} Feldern machen daraus zwei Süßigkeiten, die anderen null. Oder du nimmst die eine sicher mit.</p><div class="row"><button type="button" class="btn ghost" id="dopSicher">Sicher nehmen</button><button type="button" class="btn" id="dopDreh">Drehen: 2 oder 0</button></div></div>`;
+  } else if (tag > 2 && tag < SUESS_AB){
+    karte = `<p class="hint">Diese Antwort zählt fürs Glücksrad: ein Dreh gutgeschrieben.</p>`;
+  } else if (tag > 2){
+    karte = `<p class="hint">Der Sack bleibt heute zu. Morgen neue Chance.</p>`;
+  }
+  res.innerHTML = `<div class="result good"><h3>${tag === 2 ? "Geschafft!" : "Richtig!"}</h3>${q ? `<p>${q.fakt}</p>` : ""}${karte}<p class="hint">${istSuess(tag, a) ? "Gewonnen" : "Beantwortet"} am ${new Date(a.am).toLocaleDateString("de-DE")}. Dieser Bildschirm bleibt hier gespeichert.</p></div>`;
+  const bs = document.getElementById("dopSicher"), bd = document.getElementById("dopDreh");
+  if (bs) bs.addEventListener("click", () => { const e = state.tage[tag]; if (!doppeltOffen(tag, e)) return; e.doppelt = {entschieden:"sicher", am:new Date().toISOString()}; save(state); ergebnis(tag); render(); });
+  if (bd) bd.addEventListener("click", () => doppeltDrehen(tag));
+  const dd = document.getElementById("dopdisc");
+  if (dd && a.doppelt && a.doppelt.entschieden === "rad" && !a.doppelt.animiert) dd.style.transform = `rotate(${a.doppelt.winkel}deg)`;
+}
+
+/* Doppelt oder nichts: Ergebnis steht beim Klick fest und ist gespeichert, dann dreht das Rad. */
+function doppeltKarte(tag, a, animiert){
+  const d = a.doppelt, ausgang = animiert ? "" : (d.gewinn
+    ? `<div class="reward"><span class="big" aria-hidden="true">🍬🍬</span><span class="ttl">Doppelt!</span><p>Zwei Griffe in den Süßigkeiten-Sack.</p></div>`
+    : `<div class="reward"><span class="big" aria-hidden="true">🎲</span><span class="ttl">Nichts.</span><p>Alles oder nichts, heute nichts. Die Süßigkeit bleibt im Sack, morgen neue Chance.</p></div>`);
+  return `<div class="dop"><p class="q">Doppelt oder nichts</p><div class="wheel"><div class="pointer" aria-hidden="true"></div><div class="disc" id="dopdisc">${radSvg(DOPPELT_FELDER, DOPPELT_GEWINNFELDER)}</div></div>${ausgang}</div>`;
+}
+function doppeltDrehen(tag){
+  const a = state.tage[tag]; if (!doppeltOffen(tag, a)) return;
+  const gewinn = Math.random() < DOPPELT_GEWINNE / DOPPELT_FELDER;
+  const kandidaten = [...Array(DOPPELT_FELDER).keys()].filter(i => DOPPELT_GEWINNFELDER.includes(i) === gewinn);
+  const feld = kandidaten[Math.floor(Math.random() * kandidaten.length)];
+  const winkel = 360 * 5 + (360 - (feld + .5) * 360 / DOPPELT_FELDER);
+  a.doppelt = {entschieden:"rad", gewinn, feld, winkel, am:new Date().toISOString()};
+  a.anzahl = gewinn ? 2 : 0; save(state);
+  const res = document.getElementById("res"); if (!res) return;
+  const sofort = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (sofort){ ergebnis(tag); render(); return; }
+  a.doppelt.animiert = true;
+  res.innerHTML = `<div class="result good"><h3>Richtig!</h3>${doppeltKarte(tag, a, true)}<p class="hint">Das Rad dreht …</p></div>`;
+  const disc = document.getElementById("dopdisc"); let fertigGemacht = false;
+  const fertig = () => { if (fertigGemacht) return; fertigGemacht = true; delete a.doppelt.animiert; save(state); ergebnis(tag); render(); };
+  disc.addEventListener("transitionend", fertig, {once:true});
+  requestAnimationFrame(() => { disc.style.transform = `rotate(${winkel}deg)`; });
+  setTimeout(fertig, 5000);
+}
+
+// Schneefall (leise, ohne Bewegung bei reduzierter Animation)
+(function schnee(){
+  const c = document.getElementById("schnee"), ctx = c.getContext("2d");
+  if (!ctx || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let w, h, flocken = [];
+  const groesse = () => { w = c.width = innerWidth; h = c.height = innerHeight; flocken = Array.from({length: Math.round(w / 18)}, () => ({x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.2, v: .3 + Math.random() * .7, d: Math.random() * 6.28})); };
+  groesse(); addEventListener("resize", groesse);
+  (function tick(){
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = "rgba(247,239,226,.75)";
+    for (const f of flocken){ f.y += f.v; f.d += .01; f.x += Math.sin(f.d) * .3; if (f.y > h + 4){ f.y = -4; f.x = Math.random() * w; } ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill(); }
+    requestAnimationFrame(tick);
+  })();
+})();
+
+standAusLink();           // #stand-… beim Laden: voller Spielstand aus dem Umzugslink
+codeWiederherstellen();   // #code-… beim Laden
+render();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}   // Browser bitten, den Speicher nicht aufzuräumen
+window.addEventListener("hashchange", () => { if (location.hash === "#reset"){ state = {tage:{}, rad:[]}; save(state); location.hash = ""; } standAusLink(); codeWiederherstellen(); document.getElementById("panel").hidden = true; render(); });
+// Mitternacht: Kalender aktualisieren, ohne neu zu laden
+setInterval(() => { const n = new Date(); if (n.getHours() === 0 && n.getMinutes() === 0) render(); }, 30000);
+</script>
