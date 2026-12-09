@@ -425,7 +425,8 @@ function radSvg(felder = RAD_FELDER, gf = RAD_GEWINNFELDER){
 }
 function radZeichnen(){
   const el = document.getElementById("rad"), gesamt = radDrehungen(), offen = radOffen();
-  if (gesamt === 0 || radDreht){ if (gesamt === 0) el.hidden = true; return; }
+  if (radDreht) return;
+  if (offen === 0){ el.hidden = true; el.innerHTML = ""; return; }   // alle Drehs verbraucht: Rad verschwindet, Gewinne zählen weiter mit
   el.hidden = false;
   const letztes = state.rad[state.rad.length - 1];
   const verlauf = state.rad.map(r => r.gewinn ? "🍬" : "❄").join(" ");
@@ -570,7 +571,7 @@ function ergebnis(tag){
     karte = `<div class="reward"><span class="big" aria-hidden="true">🍬</span><span class="ttl">Griff in den Süßigkeiten-Sack</span><p>Such dir etwas aus.</p></div>`;
     if (doppeltOffen(tag, a)) karte += `<div class="dop"><p class="q">Doppelt oder nichts?</p><p class="hint">Ein Dreh am Rad: ${DOPPELT_GEWINNE} von ${DOPPELT_FELDER} Feldern machen daraus zwei Süßigkeiten, die anderen null. Oder du nimmst die eine sicher mit.</p><div class="row"><button type="button" class="btn ghost" id="dopSicher">Sicher nehmen</button><button type="button" class="btn" id="dopDreh">Drehen: 2 oder 0</button></div></div>`;
   } else if (tag > 2 && tag < SUESS_AB){
-    karte = `<p class="hint">Diese Antwort zählt fürs Glücksrad: ein Dreh gutgeschrieben.</p>`;
+    karte = `<p class="hint">Für diese Antwort gab es einen Dreh am Glücksrad.</p>`;
   } else if (tag > 2){
     karte = `<p class="hint">Der Sack bleibt heute zu. Morgen neue Chance.</p>`;
   }
