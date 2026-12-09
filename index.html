@@ -154,6 +154,11 @@ const STORAGE_KEY = "quokka-advent-" + JAHR;
 // einen Umzugshinweis mit Link hierher und gibt den dort gespeicherten Spielstand im Link mit.
 const NEUE_ADRESSE = "https://jonasmuc.github.io/adventsquiz/";
 
+// Grundstand: Julis bekannter Spielstand als Code (Format siehe "Spielstand-Code" unten). Ist auf einem Gerät weniger
+// gespeichert als hier steht, gilt automatisch dieser Stand. So ist ein verlorener Speicher von selbst wieder da.
+// Ein Stand, der schon weiter ist, wird nie angefasst. Leer lassen schaltet das ab.
+const GRUNDSTAND = "oofoor-gnnn";   // Stand 8.12. abends: 5. falsch, sonst richtig, am 8. eine Süßigkeit, Rad 1 Gewinn von 4
+
 // Türsteher: Name und geheimes Wort (Groß-/Kleinschreibung egal).
 const NAME = "Juli";
 const GEHEIMWORT = "Tannenbaum";   // = Lösungswort des Kreuzworträtsels (kreuzwortraetsel.html), kommt in Türchen 2
@@ -269,7 +274,7 @@ function codeErzeugen(){
   const rad = state.rad.map(r => r.gewinn ? "g" : "n").join("");
   return tage + (rad ? "-" + rad : "");
 }
-function codeWiederherstellen(eingabe){
+function codeWiederherstellen(eingabe, still){
   const quelle = eingabe !== undefined ? "#" + eingabe.trim().toLowerCase() : location.hash;
   const m = quelle.match(/^#code-([rofxd]*)(?:-([gn]*))?$/i);
   if (!m) return false;
@@ -288,7 +293,12 @@ function codeWiederherstellen(eingabe){
     let winkel = 0;
     state.rad = [...m[2].toLowerCase()].map(c => { const gewinn = c === "g"; const feld = gewinn ? 0 : 1; winkel += 360 * 5 + (360 - (feld + .5) * 360 / RAD_FELDER) - (winkel % 360); return {gewinn, feld, winkel, am:jetzt, wiederhergestellt:true}; });
   }
-  save(state); sitzungMerken(); if (eingabe === undefined) hashLeeren(); return true;
+  save(state); if (!still) sitzungMerken(); if (eingabe === undefined) hashLeeren(); return true;
+}
+function grundstandAnwenden(){                                  // still: der Türsteher fragt trotzdem wie immer
+  if (!GRUNDSTAND || testTag()) return;
+  const [tage, rad = ""] = GRUNDSTAND.toLowerCase().split("-");
+  if (tage.replace(/x/g, "").length + rad.length > fortschritt(state)) codeWiederherstellen("code-" + GRUNDSTAND, true);
 }
 
 // deterministische Mischung der Antworten pro Tag, damit "richtig" nicht immer oben steht
@@ -615,9 +625,10 @@ function doppeltDrehen(tag){
 
 standAusLink();           // #stand-… beim Laden: voller Spielstand aus dem Umzugslink
 codeWiederherstellen();   // #code-… beim Laden
+grundstandAnwenden();     // weniger gespeichert als der Grundstand: Grundstand gilt
 render();
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}   // Browser bitten, den Speicher nicht aufzuräumen
-window.addEventListener("hashchange", () => { if (location.hash === "#reset"){ state = {tage:{}, rad:[]}; save(state); location.hash = ""; } standAusLink(); codeWiederherstellen(); document.getElementById("panel").hidden = true; render(); });
+window.addEventListener("hashchange", () => { if (location.hash === "#reset"){ state = {tage:{}, rad:[]}; save(state); location.hash = ""; } standAusLink(); codeWiederherstellen(); grundstandAnwenden(); document.getElementById("panel").hidden = true; render(); });
 // Mitternacht: Kalender aktualisieren, ohne neu zu laden
 setInterval(() => { const n = new Date(); if (n.getHours() === 0 && n.getMinutes() === 0) render(); }, 30000);
 </script>
